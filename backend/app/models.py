@@ -31,6 +31,11 @@ class Settings(Base):
     party_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     party_min_guests: Mapped[int] = mapped_column(Integer, default=15)
     party_lead_hours: Mapped[int] = mapped_column(Integer, default=24)
+    logo_url: Mapped[str] = mapped_column(String(400), default="")
+    short_name: Mapped[str] = mapped_column(String(80), default="Naidu's")
+    brand_line: Mapped[str] = mapped_column(String(80), default="EST. NAGARI")
+    coin_spend_rupees: Mapped[int] = mapped_column(Integer, default=100)
+    coin_value_rupees: Mapped[int] = mapped_column(Integer, default=1)
 
 
 class DiningTable(Base):

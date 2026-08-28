@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, rupee } from "../api";
-import type { Payslip, Settings } from "../types";
+import type { Payslip } from "../types";
+import { BrandLockup, brandName, useSettings } from "../settings";
 
 export default function PrintPayslip() {
   const { slipId } = useParams();
   const nav = useNavigate();
+  const { settings } = useSettings();
   const [slip, setSlip] = useState<Payslip | null>(null);
-  const [settings, setSettings] = useState<Settings | null>(null);
 
   useEffect(() => {
-    api.settings().then(setSettings);
     if (slipId) api.payslip(Number(slipId)).then(setSlip);
   }, [slipId]);
 
@@ -42,7 +42,9 @@ export default function PrintPayslip() {
         </button>
       </div>
       <article className="print-area ticket mx-auto w-[420px] p-6 text-sm">
-        <h1 className="text-center font-sans text-xl font-bold">{settings.restaurant_name}</h1>
+        <div className="flex justify-center">
+          <BrandLockup variant="print" />
+        </div>
         <p className="text-center text-xs">
           {settings.address}
           <br />
@@ -74,7 +76,7 @@ export default function PrintPayslip() {
         <p className="mt-3 text-xs">
           Status: {slip.status.toUpperCase()} {slip.paid_via ? `· ${slip.paid_via}` : ""}
         </p>
-        <p className="mt-6 text-center text-xs">This is a computer-generated slip for Naidu's staff.</p>
+        <p className="mt-6 text-center text-xs">This is a computer-generated slip for {brandName(settings)} staff.</p>
       </article>
     </div>
   );

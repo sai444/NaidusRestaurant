@@ -38,7 +38,7 @@ export default function StaffFloor() {
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl">Floor</h1>
+          <h1 className="font-display text-2xl sm:text-3xl">Floor</h1>
           <p className="text-sm opacity-60">Tap a table to open billing. QR on each table opens the guest menu.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

@@ -3,12 +3,14 @@ import { api, connectStaffWs, rupee } from "../api";
 import type { Order } from "../types";
 import { Link, useNavigate } from "react-router-dom";
 import { whatsappHref } from "../whatsapp";
+import { brandName, useSettings } from "../settings";
 
 const deliveryFlow = ["sent", "preparing", "out", "served", "cancelled"];
 const partyFlow = ["pending", "sent", "preparing", "served", "cancelled"];
 
 export default function StaffServiceOrders() {
   const nav = useNavigate();
+  const { settings } = useSettings();
   const [kind, setKind] = useState<"delivery" | "party">("delivery");
   const [rows, setRows] = useState<Order[]>([]);
   const [all, setAll] = useState(false);
@@ -95,7 +97,17 @@ export default function StaffServiceOrders() {
                   </div>
                 ))}
               </div>
-              <p className="mt-3 text-right font-display text-2xl">{rupee(sub - (o.discount || 0))}</p>
+              <p className="mt-3 text-right font-display text-2xl">
+                {rupee(sub - (o.discount || 0) - (o.coins_used || 0))}
+              </p>
+              {!!o.coins_used && (
+                <p className="text-right text-xs text-[#2f5d3a]">{o.coins_used} coins applied (−{rupee(o.coins_used)})</p>
+              )}
+              {o.user_id && (
+                <p className="text-right text-xs opacity-60">
+                  Signed-in guest · wallet {o.guest_coins ?? 0} · earns coins on paid bill (₹100 = 1)
+                </p>
+              )}
               <div className="mt-4 flex flex-wrap gap-2">
                 {flow.map((s) => (
                   <button
@@ -118,7 +130,7 @@ export default function StaffServiceOrders() {
                   <a
                     href={whatsappHref(
                       o.phone,
-                      `Naidu's: order #${o.id} is ${o.status === "out" ? "out for delivery" : o.status}.`,
+                      `${brandName(settings)}: order #${o.id} is ${o.status === "out" ? "out for delivery" : o.status}.`,
                     )}
                     target="_blank"
                     rel="noreferrer"

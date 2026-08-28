@@ -1,11 +1,11 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, rupee } from "../api";
+import { api, coinOff, coinsFromBill, rupee } from "../api";
 import type { CartLine, Category, Order, Settings } from "../types";
 import PublicHeader from "./PublicHeader";
 import MenuPicker from "./MenuPicker";
 import OrderTrack from "./OrderTrack";
-import { useAuthUser } from "../auth";
+import { updateStoredUser, useAuthUser } from "../auth";
 import { rememberOrder } from "../whatsapp";
 
 export default function Party() {
@@ -24,6 +24,7 @@ export default function Party() {
     guest_count: 25,
     scheduled_for: "",
   });
+  const [useCoins, setUseCoins] = useState(true);
 
   useEffect(() => {
     api.menu().then(setMenu);
@@ -41,6 +42,13 @@ export default function Party() {
   }, [user]);
 
   const subtotal = cart.reduce((s, l) => s + l.price * l.quantity, 0);
+  const spend = settings?.coin_spend_rupees || 100;
+  const value = settings?.coin_value_rupees || 1;
+  const wallet = user?.coins ?? 0;
+  const maxCoins = Math.min(wallet, Math.max(0, Math.floor(subtotal / value)));
+  const coins = user && useCoins ? maxCoins : 0;
+  const payable = Math.max(0, subtotal - coinOff(coins, value));
+  const earn = user ? coinsFromBill(payable, spend) : 0;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -48,6 +56,7 @@ export default function Party() {
     try {
       const order = await api.placeParty({
         ...form,
+        coins,
         guest_count: Number(form.guest_count),
         scheduled_for: new Date(form.scheduled_for).toISOString(),
         items: cart.map((l) => ({ menu_item_id: l.menu_item_id, quantity: l.quantity, notes: l.notes })),
@@ -55,6 +64,11 @@ export default function Party() {
       rememberOrder(order.id);
       setOk(order);
       setCart([]);
+      try {
+        updateStoredUser(await api.me());
+      } catch {
+        /* keep local wallet */
+      }
     } catch (error) {
       setErr(error instanceof Error ? error.message : "Could not place party order");
     }
@@ -72,7 +86,7 @@ export default function Party() {
   return (
     <div className="min-h-screen bg-[#f6efe4]">
       <PublicHeader />
-      <main className="mx-auto grid max-w-6xl gap-8 px-6 pb-20 lg:grid-cols-[1.2fr_0.8fr]">
+      <main className="mx-auto grid max-w-6xl gap-8 px-4 pb-20 sm:px-6 lg:grid-cols-[1.2fr_0.8fr]">
         <div>
           <p className="text-xs uppercase tracking-[0.3em] text-[#8b2e1f]">Party & banquet</p>
           <h1 className="font-display mt-2 text-4xl">Courtyard parties, office lunch, dum for the whole floor.</h1>
@@ -103,7 +117,22 @@ export default function Party() {
                   <span>{rupee(l.price * l.quantity)}</span>
                 </div>
               ))}
-              <p className="text-right font-display text-2xl">{rupee(subtotal)}</p>
+              <p className="text-right font-display text-2xl">{rupee(payable)}</p>
+              {user ? (
+                <label className="flex items-start gap-2 rounded-xl bg-[#f6efe4] p-3 text-sm">
+                  <input type="checkbox" className="mt-1" checked={useCoins} onChange={(e) => setUseCoins(e.target.checked)} disabled={!maxCoins} />
+                  <span>
+                    Use {maxCoins} coins (−{rupee(coinOff(maxCoins, value))}). Wallet {wallet}. About {earn} coin{earn === 1 ? "" : "s"} back after the bill is paid.
+                  </span>
+                </label>
+              ) : (
+                <p className="rounded-xl bg-[#f6efe4] p-3 text-sm">
+                  <Link to="/login" className="text-[#8b2e1f]">
+                    Sign in
+                  </Link>{" "}
+                  to earn 1 coin per ₹{spend} on this bill. Each coin is ₹{value} off.
+                </p>
+              )}
               <input
                 required
                 placeholder="Organiser name"

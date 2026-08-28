@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, rupee } from "../api";
-import type { Bill, Settings } from "../types";
+import type { Bill } from "../types";
+import { BrandLockup, brandName, useSettings } from "../settings";
 
 export default function PrintBill() {
   const { orderId } = useParams();
   const nav = useNavigate();
+  const { settings } = useSettings();
   const [bill, setBill] = useState<Bill | null>(null);
-  const [settings, setSettings] = useState<Settings | null>(null);
   const [err, setErr] = useState("");
 
   useEffect(() => {
-    api.settings().then(setSettings);
     if (!orderId) return;
     api
       .getBill(Number(orderId))
@@ -42,7 +42,9 @@ export default function PrintBill() {
         </button>
       </div>
       <article className="print-area ticket mx-auto w-[320px] p-6 font-mono text-sm">
-        <h1 className="text-center font-sans text-xl font-bold">{settings.restaurant_name}</h1>
+        <div className="flex justify-center">
+          <BrandLockup variant="print" />
+        </div>
         <p className="text-center text-xs">
           {settings.address}
           <br />
@@ -73,11 +75,22 @@ export default function PrintBill() {
           <Row label={bill.order?.order_type === "delivery" ? "Delivery" : "Service"} value={bill.service} />
         )}
         {bill.discount > 0 && <Row label="Discount" value={-bill.discount} />}
+        {!!bill.coins_used && (
+          <p className="text-xs opacity-70">
+            Includes {bill.coins_used} {brandName(settings)} coins (₹{bill.coins_used * (settings.coin_value_rupees || 1)})
+          </p>
+        )}
         <p className="mt-2 flex justify-between text-base font-bold">
           <span>TOTAL</span>
           <span>{rupee(bill.total)}</span>
         </p>
         <p className="mt-2">Pay: {bill.payment_method.toUpperCase()}</p>
+        {!!bill.coins_earned && bill.order?.user_id && (
+          <p className="mt-3 text-center text-xs">
+            {bill.order.status === "paid" ? "Earned" : "Will earn"} {bill.coins_earned} coin
+            {bill.coins_earned === 1 ? "" : "s"} (₹{settings.coin_spend_rupees} = 1 coin = ₹{settings.coin_value_rupees})
+          </p>
+        )}
         <p className="mt-6 text-center text-xs">Scan your table QR for games &amp; the coded menu. Visit again.</p>
       </article>
     </div>

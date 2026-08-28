@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { saveSession } from "../auth";
+import { BrandLockup, brandName, useSettings } from "../settings";
 
 type Mode = "pin" | "admin";
 
@@ -12,6 +13,8 @@ export default function StaffLogin() {
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const nav = useNavigate();
+  const { settings } = useSettings();
+  const desk = `${brandName(settings)} desk`;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -37,10 +40,13 @@ export default function StaffLogin() {
   }
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[#1c1410] text-[#f6efe4]">
-      <form onSubmit={submit} className="w-80 rounded-3xl bg-[#3a241c] p-8">
+    <div className="grid min-h-dvh place-items-center bg-[#1c1410] px-4 text-[#f6efe4]">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-3xl bg-[#3a241c] p-6 sm:p-8">
         <p className="text-xs tracking-[0.3em] text-[#c9a227]">ADMIN / STAFF</p>
-        <h1 className="font-display mt-2 text-3xl">Naidu's desk</h1>
+        <div className="mt-2 text-[#f6efe4]">
+          <BrandLockup variant="login" dark />
+        </div>
+        <p className="mt-1 text-sm text-white/50">{desk}</p>
         <div className="mt-6 grid grid-cols-2 gap-1 rounded-full bg-black/30 p-1 text-sm">
           <button type="button" onClick={() => setMode("admin")} className={`rounded-full py-1.5 ${mode === "admin" ? "bg-[#c9a227] text-[#1c1410]" : ""}`}>
             Admin

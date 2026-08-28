@@ -4,6 +4,7 @@ import { QrCode, CalendarHeart, UtensilsCrossed, Gamepad2, Truck, PartyPopper, T
 import { api } from "../api";
 import type { Offer, Settings } from "../types";
 import PublicHeader from "./PublicHeader";
+import { brandName } from "../settings";
 import { whatsappHref } from "../whatsapp";
 
 export default function Landing() {
@@ -21,57 +22,57 @@ export default function Landing() {
     <div className="min-h-screen bg-[#1c1410] text-[#f6efe4]">
       <PublicHeader dark />
 
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-16 md:grid-cols-2">
+      <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 sm:py-16 md:grid-cols-2">
         <div>
-          <p className="mb-3 text-[#c9a227]">{settings?.tagline || "Andhra kitchen · courtyard tables"}</p>
-          <h2 className="font-display text-5xl leading-tight md:text-6xl">
+          <p className="mb-3 text-sm text-[#c9a227] sm:text-base">{settings?.tagline || "Andhra kitchen · courtyard tables"}</p>
+          <h2 className="font-display text-[2.4rem] leading-[1.05] sm:text-5xl md:text-6xl">
             Gongura on the table.
             <span className="block text-[#c9a227]">Games in the courtyard.</span>
           </h2>
-          <p className="mt-6 max-w-md text-[#f6efe4]/70">
+          <p className="mt-5 max-w-md text-sm leading-relaxed text-[#f6efe4]/70 sm:mt-6 sm:text-base">
             Scan the QR on your table for the coded menu, order without waiting, or send dum home. Party trays for 15+ with
             a day’s notice.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/book" className="rounded-full bg-[#c9a227] px-6 py-3 font-semibold text-[#1c1410]">
+          <div className="mt-6 grid grid-cols-1 gap-2 sm:mt-8 sm:flex sm:flex-wrap sm:gap-3">
+            <Link to="/book" className="rounded-full bg-[#c9a227] px-6 py-3.5 text-center font-semibold text-[#1c1410]">
               Reserve tonight
             </Link>
-            <Link to="/delivery" className="rounded-full border border-white/20 px-6 py-3">
+            <Link to="/delivery" className="rounded-full border border-white/20 px-6 py-3.5 text-center">
               Home delivery
             </Link>
             {settings && whatsappHref(settings.whatsapp || settings.phone) && (
               <a
-                href={whatsappHref(settings.whatsapp || settings.phone, "Hi Naidu's, I'd like to order / book a table.")}
+                href={whatsappHref(settings.whatsapp || settings.phone, `Hi ${brandName(settings)}, I'd like to order / book a table.`)}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full bg-[#25D366] px-6 py-3 text-[#1c1410]"
+                className="rounded-full bg-[#25D366] px-6 py-3.5 text-center text-[#1c1410]"
               >
                 WhatsApp
               </a>
             )}
-            <Link to={demo} className="rounded-full border border-white/20 px-6 py-3">
+            <Link to={demo} className="rounded-full border border-white/20 px-6 py-3.5 text-center">
               Open a table (demo QR)
             </Link>
           </div>
           {settings && <p className="mt-4 text-sm text-white/50">{settings.hours} · {settings.phone}</p>}
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
           {[
             ["Karampodi Dosa", "Tiffins"],
             ["Gongura Chicken", "Andhra"],
             ["Dum Biryani", "Slow cook"],
             ["Qubani ka Meetha", "Dessert"],
           ].map(([title, tag]) => (
-            <div key={title} className="rounded-3xl bg-[#3a241c] p-5">
-              <p className="text-xs uppercase tracking-widest text-[#c9a227]">{tag}</p>
-              <p className="mt-8 font-display text-2xl">{title}</p>
+            <div key={title} className="rounded-3xl bg-[#3a241c] p-4 sm:p-5">
+              <p className="text-[10px] uppercase tracking-widest text-[#c9a227] sm:text-xs">{tag}</p>
+              <p className="mt-6 font-display text-xl sm:mt-8 sm:text-2xl">{title}</p>
             </div>
           ))}
         </div>
       </section>
 
       {offers.length > 0 && (
-        <section className="mx-auto max-w-6xl px-6 pb-10">
+        <section className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
           <div className="flex items-end justify-between">
             <h3 className="font-display text-2xl text-[#c9a227]">Live offers</h3>
             <Link to="/offers" className="text-sm text-white/60">
@@ -90,7 +91,7 @@ export default function Landing() {
         </section>
       )}
 
-      <section className="mx-auto grid max-w-6xl gap-4 px-6 pb-10 md:grid-cols-3">
+      <section className="mx-auto grid max-w-6xl gap-3 px-4 pb-10 sm:px-6 md:grid-cols-3">
         {[
           [Tag, "Offers", "Weekday tiffins, free delivery over ₹799, party platters.", "/offers"],
           [Truck, "Home delivery", "Coded menu to Banjara, Jubilee, Gachibowli and Madhapur.", "/delivery"],
@@ -104,7 +105,7 @@ export default function Landing() {
         ))}
       </section>
 
-      <section id="how" className="mx-auto grid max-w-6xl gap-6 px-6 pb-24 md:grid-cols-4">
+      <section id="how" className="mx-auto grid max-w-6xl gap-3 px-4 pb-24 sm:gap-6 sm:px-6 md:grid-cols-4">
         {[
           [QrCode, "Scan table QR", "Each table has a unique code. We know who you are the moment you sit."],
           [UtensilsCrossed, "Coded menu", "Order by dish code (TD01, AM01) or browse the full digital menu."],

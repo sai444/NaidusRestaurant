@@ -54,6 +54,8 @@ services:
     restart: unless-stopped
     expose:
       - "80"
+    ports:
+      - "5181:80"
     depends_on:
       backend:
         condition: service_healthy
@@ -71,6 +73,7 @@ services:
       DOMAIN: ${DOMAIN:-ruchiesmantra.com}
     ports:
       - "80:80"
+      - "8080:80"
       - "443:443"
     volumes:
       - ./certbot/www:/var/www/certbot

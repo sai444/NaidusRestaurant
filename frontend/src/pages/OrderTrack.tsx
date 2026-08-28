@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, rupee } from "../api";
 import type { Order, Settings } from "../types";
 import { whatsappHref } from "../whatsapp";
+import { brandName } from "../settings";
 
 const deliverySteps = ["sent", "preparing", "out", "served"];
 const partySteps = ["pending", "sent", "preparing", "served"];
@@ -50,7 +51,7 @@ export default function OrderTrack({
     settings &&
     whatsappHref(
       settings.whatsapp || settings.phone,
-      `Hi Naidu's, this is ${order.guest_name} about order #${order.id} (${orderStatusLabel(order.status, order.order_type)}).`,
+      `Hi ${brandName(settings)}, this is ${order.guest_name} about order #${order.id} (${orderStatusLabel(order.status, order.order_type)}).`,
     );
 
   return (

@@ -45,6 +45,11 @@ SETTINGS_COLUMNS = {
     "party_enabled": "BOOLEAN DEFAULT 1",
     "party_min_guests": "INTEGER DEFAULT 15",
     "party_lead_hours": "INTEGER DEFAULT 24",
+    "logo_url": "VARCHAR(400) DEFAULT ''",
+    "short_name": "VARCHAR(80) DEFAULT 'Naidu''s'",
+    "brand_line": "VARCHAR(80) DEFAULT 'EST. NAGARI'",
+    "coin_spend_rupees": "INTEGER DEFAULT 100",
+    "coin_value_rupees": "INTEGER DEFAULT 1",
 }
 
 ORDER_COLUMNS = {

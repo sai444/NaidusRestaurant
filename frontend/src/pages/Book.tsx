@@ -3,6 +3,7 @@ import { api } from "../api";
 import type { Settings, Table } from "../types";
 import PublicHeader from "./PublicHeader";
 import { useAuthUser } from "../auth";
+import { brandName } from "../settings";
 import { whatsappHref } from "../whatsapp";
 
 export default function Book() {
@@ -56,15 +57,15 @@ export default function Book() {
   return (
     <div className="min-h-screen bg-[#f6efe4]">
       <PublicHeader />
-      <form onSubmit={submit} className="mx-auto max-w-3xl px-6 pb-16">
-        <h1 className="font-display text-4xl">Book a table</h1>
+      <form onSubmit={submit} className="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+        <h1 className="font-display text-3xl sm:text-4xl">Book a table</h1>
         <p className="mt-2 text-[#3a241c]/70">Walk-ins welcome. Groups of 6+ should reserve the courtyard.</p>
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           <label className="grid gap-1 text-sm">
             Name
             <input
               required
-              className="rounded-xl border border-black/10 bg-white px-3 py-2"
+              className="min-h-12 rounded-xl border border-black/10 bg-white px-3 py-2"
               value={form.guest_name}
               onChange={(e) => setForm({ ...form, guest_name: e.target.value })}
             />
@@ -73,7 +74,7 @@ export default function Book() {
             Phone
             <input
               required
-              className="rounded-xl border border-black/10 bg-white px-3 py-2"
+              className="min-h-12 rounded-xl border border-black/10 bg-white px-3 py-2"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
             />
@@ -84,7 +85,7 @@ export default function Book() {
               type="number"
               min={1}
               max={12}
-              className="rounded-xl border border-black/10 bg-white px-3 py-2"
+              className="min-h-12 rounded-xl border border-black/10 bg-white px-3 py-2"
               value={form.party_size}
               onChange={(e) => setForm({ ...form, party_size: Number(e.target.value) })}
             />
@@ -94,7 +95,7 @@ export default function Book() {
             <input
               required
               type="datetime-local"
-              className="rounded-xl border border-black/10 bg-white px-3 py-2"
+              className="min-h-12 rounded-xl border border-black/10 bg-white px-3 py-2"
               value={form.booked_for}
               onChange={(e) => setForm({ ...form, booked_for: e.target.value })}
             />
@@ -102,7 +103,7 @@ export default function Book() {
           <label className="grid gap-1 text-sm md:col-span-2">
             Preferred table
             <select
-              className="rounded-xl border border-black/10 bg-white px-3 py-2"
+              className="min-h-12 rounded-xl border border-black/10 bg-white px-3 py-2"
               value={form.table_id}
               onChange={(e) => setForm({ ...form, table_id: e.target.value })}
             >
@@ -117,7 +118,7 @@ export default function Book() {
           <label className="grid gap-1 text-sm md:col-span-2">
             Notes
             <textarea
-              className="rounded-xl border border-black/10 bg-white px-3 py-2"
+              className="min-h-12 rounded-xl border border-black/10 bg-white px-3 py-2"
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
             />
@@ -129,7 +130,7 @@ export default function Book() {
           <a
             href={whatsappHref(
               settings.whatsapp || settings.phone,
-              `Hi Naidu's, I just reserved a table. ${ok}`,
+              `Hi ${brandName(settings)}, I just reserved a table. ${ok}`,
             )}
             target="_blank"
             rel="noreferrer"
@@ -138,7 +139,7 @@ export default function Book() {
             WhatsApp us
           </a>
         )}
-        <button className="mt-6 rounded-full bg-[#8b2e1f] px-6 py-3 text-white">Confirm booking</button>
+        <button className="mt-6 w-full rounded-full bg-[#8b2e1f] px-6 py-3.5 text-white sm:w-auto">Confirm booking</button>
       </form>
     </div>
   );

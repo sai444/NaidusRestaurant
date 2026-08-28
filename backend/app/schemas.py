@@ -22,6 +22,9 @@ class SettingsOut(BaseModel):
     party_enabled: bool = True
     party_min_guests: int = 15
     party_lead_hours: int = 24
+    logo_url: str = ""
+    short_name: str = "Naidu's"
+    brand_line: str = "EST. NAGARI"
     coin_spend_rupees: int = 100
     coin_value_rupees: int = 1
 
@@ -48,6 +51,11 @@ class SettingsUpdate(BaseModel):
     party_enabled: bool | None = None
     party_min_guests: int | None = None
     party_lead_hours: int | None = None
+    logo_url: str | None = None
+    short_name: str | None = None
+    brand_line: str | None = None
+    coin_spend_rupees: int | None = None
+    coin_value_rupees: int | None = None
 
 
 class StaffLogin(BaseModel):

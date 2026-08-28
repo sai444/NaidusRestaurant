@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api";
+import { brandName, useSettings } from "../settings";
 import type { Settings } from "../types";
 
 const empty: Settings = {
@@ -21,17 +22,25 @@ const empty: Settings = {
   party_enabled: true,
   party_min_guests: 15,
   party_lead_hours: 24,
+  logo_url: "",
+  short_name: "",
+  brand_line: "",
+  coin_spend_rupees: 100,
+  coin_value_rupees: 1,
 };
 
 export default function StaffSettings() {
+  const { settings: live, setSettings: setLive } = useSettings();
   const [form, setForm] = useState<Settings>(empty);
   const [pin, setPin] = useState("");
   const [ok, setOk] = useState("");
   const [err, setErr] = useState("");
+  const [logoBusy, setLogoBusy] = useState(false);
 
   useEffect(() => {
-    api.settings().then(setForm);
-  }, []);
+    if (live) setForm(live);
+    else api.settings().then(setForm);
+  }, [live]);
 
   function set<K extends keyof Settings>(key: K, value: Settings[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -46,10 +55,27 @@ export default function StaffSettings() {
       if (pin.trim()) body.staff_pin = pin.trim();
       const saved = await api.updateSettings(body);
       setForm(saved);
+      setLive(saved);
       setPin("");
-      setOk("Settings saved. Bills, delivery and the public pages will use these values.");
+      setOk("Settings saved. Logo, name, bills, delivery and the public pages will use these values.");
     } catch (error) {
       setErr(error instanceof Error ? error.message : "Could not save");
+    }
+  }
+
+  async function onLogo(file?: File) {
+    if (!file) return;
+    setErr("");
+    setLogoBusy(true);
+    try {
+      const saved = await api.uploadLogo(file);
+      setForm(saved);
+      setLive(saved);
+      setOk("Logo updated. It now appears on the guest site, staff desk and printed bills.");
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "Could not upload logo");
+    } finally {
+      setLogoBusy(false);
     }
   }
 
@@ -59,19 +85,48 @@ export default function StaffSettings() {
     <form onSubmit={save} className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="font-display text-3xl">Application settings</h1>
-        <p className="text-sm opacity-60">Restaurant identity, tax, delivery and party rules. Used on receipts and the guest site.</p>
+        <p className="text-sm opacity-60">
+          Logo, restaurant identity, tax, loyalty coins, delivery and party rules. Used on receipts and the guest site.
+        </p>
       </div>
 
       <section className="rounded-3xl bg-white p-5">
-        <h2 className="font-display text-xl">Restaurant</h2>
+        <h2 className="font-display text-xl">Logo & name</h2>
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          {form.logo_url ? (
+            <img src={form.logo_url} alt="" className="h-20 w-20 rounded-2xl object-cover shadow-sm" />
+          ) : (
+            <div className="grid h-20 w-20 place-items-center rounded-2xl bg-[#c9a227] font-display text-3xl text-[#1c1410]">
+              {brandName(form).slice(0, 1) || "N"}
+            </div>
+          )}
+          <label className="grid gap-1 text-sm">
+            Upload logo
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              disabled={logoBusy}
+              onChange={(e) => void onLogo(e.target.files?.[0])}
+            />
+            <span className="text-xs opacity-50">JPG, PNG, WebP or GIF · under 8 MB. Applies immediately.</span>
+          </label>
+        </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <label className="grid gap-1 text-sm">
             Name
             <input className={field} value={form.restaurant_name} onChange={(e) => set("restaurant_name", e.target.value)} />
           </label>
           <label className="grid gap-1 text-sm">
+            Short name (headers)
+            <input className={field} value={form.short_name} onChange={(e) => set("short_name", e.target.value)} placeholder="Naidu's" />
+          </label>
+          <label className="grid gap-1 text-sm">
             Tagline
             <input className={field} value={form.tagline} onChange={(e) => set("tagline", e.target.value)} />
+          </label>
+          <label className="grid gap-1 text-sm">
+            Brand line
+            <input className={field} value={form.brand_line} onChange={(e) => set("brand_line", e.target.value)} placeholder="EST. NAGARI" />
           </label>
           <label className="grid gap-1 text-sm md:col-span-2">
             Address
@@ -118,6 +173,21 @@ export default function StaffSettings() {
           <label className="grid gap-1 text-sm md:col-span-2">
             New staff PIN (leave blank to keep)
             <input type="password" className={field} value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" />
+          </label>
+        </div>
+      </section>
+
+      <section className="rounded-3xl bg-white p-5">
+        <h2 className="font-display text-xl">Loyalty coins</h2>
+        <p className="mt-1 text-sm opacity-60">Signed-in guests earn coins on paid bills and can spend them on a later order.</p>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <label className="grid gap-1 text-sm">
+            ₹ spent to earn 1 coin
+            <input type="number" min={1} className={field} value={form.coin_spend_rupees} onChange={(e) => set("coin_spend_rupees", Number(e.target.value))} />
+          </label>
+          <label className="grid gap-1 text-sm">
+            ₹ value of 1 coin
+            <input type="number" min={1} className={field} value={form.coin_value_rupees} onChange={(e) => set("coin_value_rupees", Number(e.target.value))} />
           </label>
         </div>
       </section>

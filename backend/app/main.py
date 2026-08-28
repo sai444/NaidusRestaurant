@@ -17,6 +17,9 @@ migrate()
 with SessionLocal() as db:
     seed_if_empty(db)
     apply_runtime_settings(db)
+    from .coins import backfill_paid_bills
+
+    backfill_paid_bills(db)
 
 app = FastAPI(title="Naidu's Restaurant", version="1.0.0")
 app.add_middleware(

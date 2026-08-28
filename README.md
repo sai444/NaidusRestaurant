@@ -24,7 +24,9 @@ copy .env.example .env
 docker compose up --build
 ```
 
-Point the domain **ruchiesmantra.com** (and `www`) at this machine, then open [http://ruchiesmantra.com](http://ruchiesmantra.com). Nginx listens on ports **80** and **443**.
+Point the domain **ruchiesmantra.com** (and `www`) at this machine. Nginx listens on ports **80** and **443**, so nothing else can bind port 80.
+
+Local fallback while DNS or port 80 is not ready: [http://localhost:5181](http://localhost:5181)
 
 Issue a Let's Encrypt certificate (after DNS is live):
 

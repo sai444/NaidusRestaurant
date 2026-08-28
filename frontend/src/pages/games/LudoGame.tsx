@@ -89,7 +89,7 @@ export default function LudoGame({ ludo, name, onPlay }: Props) {
   );
 
   return (
-    <section className="rounded-2xl bg-white p-4">
+    <section className="rounded-2xl bg-white p-3 sm:p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="font-display text-xl">Ludo</h3>

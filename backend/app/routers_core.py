@@ -8,13 +8,13 @@ from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 import qrcode
 import re
 
 from . import models, schemas
 from .auth import create_session, get_current_user, hash_password, verify_password
-from .coins import COIN_SPEND_RUPEES, COIN_VALUE_RUPEES, set_order_coins
+from .coins import set_order_coins
 from .database import get_db
 
 router = APIRouter(prefix="/api", tags=["core"])
@@ -170,17 +170,40 @@ def price_delivery(db: Session, code: str, subtotal: float, settings: models.Set
 
 @router.get("/settings", response_model=schemas.SettingsOut)
 def read_settings(db: Session = Depends(get_db)):
-    out = schemas.SettingsOut.model_validate(get_settings(db))
-    out.coin_spend_rupees = COIN_SPEND_RUPEES
-    out.coin_value_rupees = COIN_VALUE_RUPEES
-    return out
+    return get_settings(db)
 
 
 @router.put("/settings", response_model=schemas.SettingsOut)
 def update_settings(payload: schemas.SettingsUpdate, db: Session = Depends(get_db)):
     row = get_settings(db)
-    for key, value in payload.model_dump(exclude_none=True).items():
+    data = payload.model_dump(exclude_none=True)
+    if data.get("coin_spend_rupees") is not None and data["coin_spend_rupees"] < 1:
+        raise HTTPException(status_code=400, detail="₹ spent per coin must be at least 1")
+    if data.get("coin_value_rupees") is not None and data["coin_value_rupees"] < 1:
+        raise HTTPException(status_code=400, detail="Each coin must be worth at least ₹1")
+    for key, value in data.items():
         setattr(row, key, value)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+async def _store_photo(file: UploadFile, prefix: str) -> str:
+    ext = Path(file.filename or "photo.jpg").suffix.lower()
+    if ext not in PHOTO_TYPES:
+        raise HTTPException(status_code=400, detail="Use a jpg, png, webp or gif photo")
+    data = await file.read()
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Photo must be under 8 MB")
+    name = f"{prefix}-{secrets.token_hex(6)}{ext}"
+    (UPLOAD_DIR / name).write_bytes(data)
+    return f"/uploads/{name}"
+
+
+@router.post("/settings/logo", response_model=schemas.SettingsOut)
+async def upload_logo(file: UploadFile = File(...), db: Session = Depends(get_db)):
+    row = get_settings(db)
+    row.logo_url = await _store_photo(file, "logo")
     db.commit()
     db.refresh(row)
     return row
@@ -284,7 +307,7 @@ def apply_order_coins(
 def my_orders(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     rows = (
         db.query(models.Order)
-        .options(joinedload(models.Order.items), joinedload(models.Order.table))
+        .options(joinedload(models.Order.items), joinedload(models.Order.table), joinedload(models.Order.user))
         .filter_by(user_id=user.id)
         .order_by(models.Order.id.desc())
         .all()
@@ -691,15 +714,7 @@ async def upload_item_image(item_id: int, file: UploadFile = File(...), db: Sess
     item = db.get(models.MenuItem, item_id)
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
-    ext = Path(file.filename or "photo.jpg").suffix.lower()
-    if ext not in PHOTO_TYPES:
-        raise HTTPException(status_code=400, detail="Use a jpg, png, webp or gif photo")
-    data = await file.read()
-    if len(data) > 8 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Photo must be under 8 MB")
-    name = f"dish-{item.id}-{secrets.token_hex(4)}{ext}"
-    (UPLOAD_DIR / name).write_bytes(data)
-    item.image_url = f"/uploads/{name}"
+    item.image_url = await _store_photo(file, f"dish-{item.id}")
     db.commit()
     db.refresh(item)
     return item

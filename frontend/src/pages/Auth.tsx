@@ -37,16 +37,17 @@ export default function Auth({ mode }: { mode: "login" | "signup" }) {
     }
   }
 
-  const field = "w-full rounded-xl border border-black/10 bg-white px-3 py-2";
+  const field = "w-full min-h-12 rounded-xl border border-black/10 bg-white px-3 py-3";
 
   return (
     <div className="min-h-screen bg-[#f6efe4]">
       <PublicHeader />
-      <form onSubmit={submit} className="mx-auto max-w-md px-6 pb-20">
+      <form onSubmit={submit} className="mx-auto max-w-md px-4 pb-20 sm:px-6">
         <p className="text-xs uppercase tracking-[0.3em] text-[#8b2e1f]">{mode === "signup" ? "New guest" : "Welcome back"}</p>
-        <h1 className="font-display mt-2 text-4xl">{mode === "signup" ? "Sign up" : "Sign in"}</h1>
+        <h1 className="font-display mt-2 text-3xl sm:text-4xl">{mode === "signup" ? "Sign up" : "Sign in"}</h1>
         <p className="mt-2 text-sm text-[#3a241c]/70">
-          Save your details for delivery, party orders and table bookings.
+          Save your details for delivery, party orders and table bookings. Signed-in bills earn 1 coin per ₹100 —
+          each coin is ₹1 off next time.
         </p>
         <div className="mt-8 grid gap-3">
           {mode === "signup" && (

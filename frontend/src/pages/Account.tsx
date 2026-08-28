@@ -1,10 +1,11 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, rupee } from "../api";
+import { api, coinOff, rupee } from "../api";
 import { clearSession, getUser, updateStoredUser } from "../auth";
-import type { Booking, Order, Settings, User } from "../types";
+import type { Booking, CoinTxn, Order, Settings, User } from "../types";
 import PublicHeader from "./PublicHeader";
 import { orderStatusLabel } from "./OrderTrack";
+import { brandName } from "../settings";
 import { whatsappHref } from "../whatsapp";
 
 export default function Account() {
@@ -16,6 +17,7 @@ export default function Account() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [txns, setTxns] = useState<CoinTxn[]>([]);
 
   useEffect(() => {
     if (!getUser()) {
@@ -35,6 +37,7 @@ export default function Account() {
       });
     api.myOrders().then(setOrders).catch(() => setOrders([]));
     api.myBookings().then(setBookings).catch(() => setBookings([]));
+    api.myCoins().then(setTxns).catch(() => setTxns([]));
   }, [nav]);
 
   async function save(e: FormEvent) {
@@ -61,12 +64,12 @@ export default function Account() {
 
   if (!form) return null;
   const field = "w-full rounded-xl border border-black/10 bg-white px-3 py-2";
-  const chat = settings && whatsappHref(settings.whatsapp || settings.phone, `Hi Naidu's, this is ${form.name}.`);
+  const chat = settings && whatsappHref(settings.whatsapp || settings.phone, `Hi ${brandName(settings)}, this is ${form.name}.`);
 
   return (
     <div className="min-h-screen bg-[#f6efe4]">
       <PublicHeader />
-      <div className="mx-auto grid max-w-5xl gap-8 px-6 pb-20 lg:grid-cols-[0.9fr_1.1fr]">
+      <div className="mx-auto grid max-w-5xl gap-8 px-4 pb-20 sm:px-6 lg:grid-cols-[0.9fr_1.1fr]">
         <form onSubmit={save}>
           <p className="text-xs uppercase tracking-[0.3em] text-[#8b2e1f]">{form.role}</p>
           <h1 className="font-display mt-2 text-4xl">Your account</h1>
@@ -94,6 +97,30 @@ export default function Account() {
           )}
         </form>
         <div className="space-y-6">
+          <section className="rounded-3xl bg-[#1c1410] p-5 text-[#f6efe4]">
+            <p className="text-xs tracking-[0.3em] text-[#c9a227]">{brandName(settings).toUpperCase()} COINS</p>
+            <p className="font-display mt-2 text-5xl text-[#c9a227]">{form.coins ?? 0}</p>
+            <p className="mt-2 text-sm text-white/70">
+              Worth {rupee(coinOff(form.coins ?? 0, settings?.coin_value_rupees || 1))}. Earn 1 coin per ₹{settings?.coin_spend_rupees || 100} on a paid bill.
+              Each coin is ₹{settings?.coin_value_rupees || 1} off your next order.
+            </p>
+            <div className="mt-4 space-y-2 text-sm text-white/60">
+              {txns.slice(0, 8).map((t) => (
+                <div key={t.id} className="flex justify-between gap-3">
+                  <span>
+                    {t.kind === "earn" ? "Earned" : t.kind === "refund" ? "Returned" : "Used"} · {t.note || `#${t.order_id || t.bill_id}`}
+                  </span>
+                  <span className={t.kind === "redeem" ? "text-[#c9a227]" : "text-[#f6efe4]"}>
+                    {t.kind === "redeem" ? "−" : "+"}
+                    {t.coins}
+                  </span>
+                </div>
+              ))}
+              {!txns.length && (
+                <p>Pay a signed-in bill of ₹{settings?.coin_spend_rupees || 100} or more to earn your first coin.</p>
+              )}
+            </div>
+          </section>
           <section className="rounded-3xl bg-white p-5">
             <h2 className="font-display text-2xl">Orders</h2>
             <div className="mt-3 space-y-3">

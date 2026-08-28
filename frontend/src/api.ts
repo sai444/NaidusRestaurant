@@ -5,6 +5,7 @@ import type {
   Booking,
   BooksRange,
   Category,
+  CoinTxn,
   DailyBooks,
   Employee,
   Expense,
@@ -48,6 +49,11 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }).then((r) => json<Settings>(r)),
+  uploadLogo: (file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return fetch("/api/settings/logo", { method: "POST", body }).then((r) => json<Settings>(r));
+  },
   offers: (active?: boolean) =>
     fetch(active ? "/api/offers?active=true" : "/api/offers").then((r) => json<Offer[]>(r)),
   addOffer: (body: Partial<Offer> & { title: string }) =>
@@ -186,6 +192,13 @@ export const api = {
     }).then((r) => json<Order>(r)),
   order: (id: number) => fetch(`/api/orders/${id}`).then((r) => json<Order>(r)),
   myOrders: () => fetch("/api/auth/me/orders", { headers: authHeaders(false) }).then((r) => json<Order[]>(r)),
+  myCoins: () => fetch("/api/auth/me/coins", { headers: authHeaders(false) }).then((r) => json<CoinTxn[]>(r)),
+  applyCoins: (orderId: number, coins: number) =>
+    fetch(`/api/orders/${orderId}/coins`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ coins }),
+    }).then((r) => json<Order>(r)),
   myBookings: () => fetch("/api/auth/me/bookings", { headers: authHeaders(false) }).then((r) => json<Booking[]>(r)),
   updateOrder: (id: number, status: string) =>
     fetch(`/api/orders/${id}`, {
@@ -206,11 +219,11 @@ export const api = {
       body: JSON.stringify(body),
     }).then((r) => json<OrderItem>(r)),
   deleteOrderItem: (id: number) => fetch(`/api/order-items/${id}`, { method: "DELETE" }).then((r) => json<Order>(r)),
-  createBill: (orderId: number, discount = 0, payment_method = "cash") =>
+  createBill: (orderId: number, discount = 0, payment_method = "cash", coins?: number) =>
     fetch(`/api/orders/${orderId}/bill`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ discount, payment_method }),
+      body: JSON.stringify({ discount, payment_method, ...(coins !== undefined ? { coins } : {}) }),
     }).then((r) => json<Bill>(r)),
   getBill: (orderId: number) => fetch(`/api/bills/${orderId}`).then((r) => json<Bill>(r)),
   printBill: (billId: number) =>
@@ -347,6 +360,14 @@ export function allMenuItems(menu: Category[]): MenuItem[] {
 
 export function rupee(n: number) {
   return `₹${n.toFixed(0)}`;
+}
+
+export function coinsFromBill(total: number, spendRupees = 100) {
+  return Math.floor(Math.max(0, total) / Math.max(1, spendRupees));
+}
+
+export function coinOff(coins: number, valueRupees = 1) {
+  return Math.max(0, coins) * Math.max(1, valueRupees);
 }
 
 export function connectStaffWs(onMessage: (data: unknown) => void) {

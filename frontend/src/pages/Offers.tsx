@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api, rupee } from "../api";
 import type { Offer, Settings } from "../types";
 import PublicHeader from "./PublicHeader";
+import { brandName } from "../settings";
 
 export default function Offers() {
   const [offers, setOffers] = useState<Offer[]>([]);
@@ -16,11 +17,12 @@ export default function Offers() {
   return (
     <div className="min-h-screen bg-[#f6efe4]">
       <PublicHeader />
-      <main className="mx-auto max-w-6xl px-6 pb-20">
-        <p className="text-xs uppercase tracking-[0.3em] text-[#8b2e1f]">This week at Naidu's</p>
+      <main className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
+        <p className="text-xs uppercase tracking-[0.3em] text-[#8b2e1f]">This week at {brandName(settings)}</p>
         <h1 className="font-display mt-2 text-5xl">Offers</h1>
         <p className="mt-3 max-w-xl text-[#3a241c]/70">
           Use the code on home delivery or party orders. Free delivery over ₹799 applies by itself — no code needed.
+          Signed-in guests also earn 1 coin per ₹100 on a paid bill; each coin is ₹1 off.
         </p>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
           {offers.map((o) => (

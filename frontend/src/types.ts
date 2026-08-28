@@ -17,6 +17,11 @@ export type Settings = {
   party_enabled: boolean;
   party_min_guests: number;
   party_lead_hours: number;
+  logo_url: string;
+  short_name: string;
+  brand_line: string;
+  coin_spend_rupees: number;
+  coin_value_rupees: number;
 };
 
 export type Offer = {
@@ -103,6 +108,9 @@ export type Order = {
   offer_code: string;
   discount: number;
   delivery_fee: number;
+  user_id?: number | null;
+  coins_used?: number;
+  guest_coins?: number | null;
 };
 
 export type Bill = {
@@ -117,6 +125,8 @@ export type Bill = {
   printed_at: string | null;
   created_at: string;
   order?: Order;
+  coins_used?: number;
+  coins_earned?: number;
 };
 
 export type Booking = {
@@ -171,7 +181,7 @@ export type SnakesState = {
   turn: number;
   dice: number | null;
   winner: string | null;
-  landed: number | null;
+  landed?: number | null;
   log: string[];
 };
 
@@ -368,6 +378,18 @@ export type User = {
   phone: string;
   address: string;
   role: "guest" | "admin" | string;
+  coins: number;
+};
+
+export type CoinTxn = {
+  id: number;
+  order_id: number | null;
+  bill_id: number | null;
+  kind: string;
+  coins: number;
+  rupees: number;
+  note: string;
+  created_at: string;
 };
 
 export type AuthSession = {

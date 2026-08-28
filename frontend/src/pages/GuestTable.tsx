@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Bell, Gamepad2, Receipt, ShoppingBag, UtensilsCrossed } from "lucide-react";
-import { api, connectTableWs, rupee } from "../api";
-import type { Booking, CartLine, Category, GameRoom, MenuItem, Offer, Order, Table } from "../types";
+import { api, coinOff, coinsFromBill, connectTableWs, rupee } from "../api";
+import type { Booking, CartLine, Category, GameRoom, MenuItem, Offer, Order, Table, User } from "../types";
 import GuestGames from "./GuestGames";
-import { getUser } from "../auth";
+import { getUser, updateStoredUser, useAuthUser } from "../auth";
+import { brandName, useSettings } from "../settings";
 
 type Tab = "menu" | "orders" | "games" | "bill";
 
 export default function GuestTable() {
   const { token = "" } = useParams();
+  const user = useAuthUser();
+  const { settings } = useSettings();
   const [table, setTable] = useState<Table | null>(null);
   const [menu, setMenu] = useState<Category[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -112,18 +115,29 @@ export default function GuestTable() {
   }
 
   return (
-    <div className={`min-h-screen bg-[#f6efe4] ${tab === "games" ? "pb-8" : "pb-28"}`}>
-      <header className="sticky top-0 z-20 bg-[#1c1410] px-4 py-4 text-[#f6efe4]">
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="text-xs tracking-[0.3em] text-[#c9a227]">TABLE {table?.number}</p>
-            <h1 className="font-display text-2xl">{table?.name || "Naidu's"}</h1>
+    <div className={`min-h-dvh bg-[#f6efe4] ${tab === "games" ? "pb-safe" : "pb-32"}`}>
+      <header className="sticky top-0 z-20 bg-[#1c1410] px-4 pt-3 text-[#f6efe4] safe-top sm:py-4">
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10px] tracking-[0.3em] text-[#c9a227] sm:text-xs">TABLE {table?.number}</p>
+            <h1 className="font-display truncate text-xl sm:text-2xl">{table?.name || brandName(settings)}</h1>
           </div>
-          <Link to="/book" className="text-xs text-[#c9a227]">
-            Book another
-          </Link>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            {user ? (
+              <Link to="/account" className="rounded-full border border-[#c9a227]/30 px-3 py-1.5 text-xs text-[#c9a227]">
+                {user.coins ?? 0} coins
+              </Link>
+            ) : (
+              <Link to="/login" className="rounded-full border border-[#c9a227]/30 px-3 py-1.5 text-xs text-[#c9a227]">
+                Sign in
+              </Link>
+            )}
+            <Link to="/book" className="text-[11px] text-[#c9a227]/80">
+              Book
+            </Link>
+          </div>
         </div>
-        <div className="mt-4 grid grid-cols-4 gap-1 text-xs">
+        <div className="mt-3 grid grid-cols-4 gap-1 text-[11px] sm:mt-4 sm:text-xs">
           {(
             [
               ["menu", UtensilsCrossed, "Menu"],
@@ -135,13 +149,26 @@ export default function GuestTable() {
             <button
               key={id}
               onClick={() => setTab(id)}
-              className={`flex flex-col items-center rounded-xl py-2 ${tab === id ? "bg-[#8b2e1f]" : "bg-white/5"}`}
+              className={`flex min-h-12 flex-col items-center justify-center rounded-xl py-2 ${tab === id ? "bg-[#8b2e1f]" : "bg-white/5"}`}
             >
               <Icon size={16} />
               {label}
             </button>
           ))}
         </div>
+        {tab === "menu" && menu.length > 0 && (
+          <nav className="mt-3 flex gap-2 overflow-x-auto scroll-hide pb-3">
+            {menu.map((cat) => (
+              <a
+                key={cat.id}
+                href={`#guest-cat-${cat.id}`}
+                className="shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-xs text-[#f6efe4]"
+              >
+                {cat.name}
+              </a>
+            ))}
+          </nav>
+        )}
       </header>
 
       {msg && tab === "games" && <p className="px-4 pt-3 text-sm text-[#8b2e1f]">{msg}</p>}
@@ -159,17 +186,19 @@ export default function GuestTable() {
             >
               <p className="text-xs uppercase tracking-widest text-[#8b2e1f]">Reservation check-in</p>
               <p className="mt-1 text-sm opacity-70">Enter the phone on your booking to sit at this table.</p>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <input
                   value={checkPhone}
                   onChange={(e) => setCheckPhone(e.target.value)}
                   placeholder="Phone on booking"
-                  className="flex-1 rounded-xl border border-black/10 px-3 py-2"
+                  className="min-h-12 flex-1 rounded-xl border border-black/10 px-3 py-2"
                 />
-                <button type="button" onClick={() => lookupBookings()} className="rounded-xl border px-3 text-sm">
-                  Find
-                </button>
-                <button className="rounded-xl bg-[#8b2e1f] px-3 text-sm text-white">Check in</button>
+                <div className="grid grid-cols-2 gap-2 sm:flex">
+                  <button type="button" onClick={() => lookupBookings()} className="min-h-12 rounded-xl border px-3 text-sm">
+                    Find
+                  </button>
+                  <button className="min-h-12 rounded-xl bg-[#8b2e1f] px-3 text-sm text-white">Check in</button>
+                </div>
               </div>
               {reservations.map((b) => (
                 <button
@@ -202,9 +231,9 @@ export default function GuestTable() {
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="Dish code · TD01"
-              className="flex-1 rounded-xl border border-black/10 bg-white px-3 py-2"
+              className="min-h-12 flex-1 rounded-xl border border-black/10 bg-white px-3 py-2"
             />
-            <button className="rounded-xl bg-[#8b2e1f] px-4 text-white">Find</button>
+            <button className="min-h-12 rounded-xl bg-[#8b2e1f] px-4 text-white">Find</button>
           </form>
           {hit && (
             <div className="mt-3 flex items-center justify-between rounded-2xl bg-white p-4">
@@ -221,7 +250,7 @@ export default function GuestTable() {
           {msg && <p className="mt-2 text-sm text-[#2f5d3a]">{msg}</p>}
 
           {menu.length > 0 && (
-            <nav className="mb-2 flex gap-2 overflow-x-auto pb-1">
+            <nav className="mb-2 hidden gap-2 overflow-x-auto pb-1 md:flex">
               {menu.map((cat) => (
                 <a key={cat.id} href={`#guest-cat-${cat.id}`} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-sm text-[#8b2e1f] shadow-sm">
                   {cat.name}
@@ -230,19 +259,19 @@ export default function GuestTable() {
             </nav>
           )}
           {menu.map((cat) => (
-            <section id={`guest-cat-${cat.id}`} key={cat.id} className="mt-8 scroll-mt-4">
+            <section id={`guest-cat-${cat.id}`} key={cat.id} className="mt-8 scroll-mt-36">
               <h2 className="font-display text-2xl text-[#8b2e1f]">{cat.name}</h2>
               {cat.subcategories.map((sub) => (
                 <div key={sub.id} className="mt-4">
                   <h3 className="text-sm font-semibold uppercase tracking-widest opacity-60">{sub.name}</h3>
                   <div className="mt-3 grid gap-3">
                     {sub.items.map((item) => (
-                      <article key={item.id} className="flex items-start justify-between gap-3 rounded-2xl bg-white p-4">
-                        {item.image_url && <img src={item.image_url} alt="" className="h-16 w-16 rounded-xl object-cover" />}
+                      <article key={item.id} className="flex items-start justify-between gap-3 rounded-2xl bg-white p-3 sm:p-4">
+                        {item.image_url && <img src={item.image_url} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />}
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className={`h-2.5 w-2.5 rounded-sm ${item.is_veg ? "bg-[#2f5d3a]" : "bg-[#8b2e1f]"}`} />
-                            <p className="font-medium">{item.name}</p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${item.is_veg ? "bg-[#2f5d3a]" : "bg-[#8b2e1f]"}`} />
+                            <p className="font-medium leading-snug">{item.name}</p>
                             <span className="rounded bg-black/5 px-1.5 text-[11px]">{item.code}</span>
                           </div>
                           <p className="mt-1 text-sm opacity-60">{item.description}</p>
@@ -251,7 +280,7 @@ export default function GuestTable() {
                         <button
                           disabled={!item.is_available}
                           onClick={() => add(item)}
-                          className="shrink-0 rounded-full bg-[#1c1410] px-3 py-1.5 text-sm text-white disabled:opacity-40"
+                          className="min-h-11 shrink-0 rounded-full bg-[#1c1410] px-3 py-2 text-sm text-white disabled:opacity-40"
                         >
                           {rupee(item.price)}
                         </button>
@@ -263,12 +292,12 @@ export default function GuestTable() {
               {cat.items.length > 0 && (
                 <div className="mt-3 grid gap-3">
                   {cat.items.map((item) => (
-                    <article key={item.id} className="flex items-start justify-between gap-3 rounded-2xl bg-white p-4">
-                      {item.image_url && <img src={item.image_url} alt="" className="h-16 w-16 rounded-xl object-cover" />}
+                    <article key={item.id} className="flex items-start justify-between gap-3 rounded-2xl bg-white p-3 sm:p-4">
+                      {item.image_url && <img src={item.image_url} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />}
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className={`h-2.5 w-2.5 rounded-sm ${item.is_veg ? "bg-[#2f5d3a]" : "bg-[#8b2e1f]"}`} />
-                          <p className="font-medium">{item.name}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${item.is_veg ? "bg-[#2f5d3a]" : "bg-[#8b2e1f]"}`} />
+                          <p className="font-medium leading-snug">{item.name}</p>
                           <span className="rounded bg-black/5 px-1.5 text-[11px]">{item.code}</span>
                         </div>
                         <p className="mt-1 text-sm opacity-60">{item.description}</p>
@@ -277,7 +306,7 @@ export default function GuestTable() {
                       <button
                         disabled={!item.is_available}
                         onClick={() => add(item)}
-                        className="shrink-0 rounded-full bg-[#1c1410] px-3 py-1.5 text-sm text-white disabled:opacity-40"
+                        className="min-h-11 shrink-0 rounded-full bg-[#1c1410] px-3 py-2 text-sm text-white disabled:opacity-40"
                       >
                         {rupee(item.price)}
                       </button>
@@ -336,36 +365,27 @@ export default function GuestTable() {
         <div className="px-4 py-4">
           {!openOrder && <p className="opacity-60">No running bill on this table.</p>}
           {openOrder && (
-            <div className="rounded-2xl bg-white p-4">
-              {openOrder.items.map((i) => (
-                <div key={i.id} className="flex justify-between py-1">
-                  <span>
-                    {i.quantity}× {i.name}
-                  </span>
-                  <span>{rupee(i.unit_price * i.quantity)}</span>
-                </div>
-              ))}
-              <p className="mt-4 text-right font-display text-2xl">
-                {rupee(openOrder.items.reduce((s, i) => s + i.unit_price * i.quantity, 0))}
-              </p>
-              <p className="text-right text-xs opacity-50">Taxes added at the counter when the bill is printed.</p>
-            </div>
+            <TableBill
+              order={openOrder}
+              user={user}
+              onOrder={(order) => setOrders((prev) => [order, ...prev.filter((o) => o.id !== order.id)])}
+            />
           )}
         </div>
       )}
 
       {tab !== "games" && (
-      <footer className="fixed inset-x-0 bottom-0 border-t border-black/10 bg-white/95 p-3 backdrop-blur">
-        <div className="mx-auto flex max-w-lg items-center gap-2">
+      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-black/10 bg-white/95 p-3 backdrop-blur safe-bottom">
+        <div className="mx-auto grid max-w-lg grid-cols-[1fr_auto] gap-2 sm:flex sm:items-center">
           <input
             placeholder="Your name"
-            className="w-28 rounded-xl border border-black/10 px-2 py-2 text-sm"
+            className="min-h-12 rounded-xl border border-black/10 px-3 py-2 text-base sm:w-32 sm:text-sm"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           <button
             onClick={() => api.callWaiter(token, `${name || "Table"} needs a waiter`).then(() => setMsg("Waiter called"))}
-            className="rounded-xl border border-black/10 p-2"
+            className="grid h-12 w-12 place-items-center rounded-xl border border-black/10"
             title="Call waiter"
           >
             <Bell size={18} />
@@ -373,17 +393,102 @@ export default function GuestTable() {
           <button
             disabled={!cart.length}
             onClick={sendOrder}
-            className="flex-1 rounded-xl bg-[#8b2e1f] py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+            className="col-span-2 min-h-12 rounded-xl bg-[#8b2e1f] py-3 text-sm font-semibold text-white disabled:opacity-40 sm:col-auto sm:flex-1"
           >
             Send {cart.length ? `· ${cart.reduce((s, l) => s + l.quantity, 0)} · ${rupee(cartTotal)}` : "kitchen"}
           </button>
         </div>
         {cart.length > 0 && (
-          <div className="mx-auto mt-2 max-w-lg text-xs opacity-70">
+          <div className="mx-auto mt-2 max-w-lg truncate text-xs opacity-70">
             {cart.map((l) => `${l.quantity}× ${l.name}`).join(" · ")}
           </div>
         )}
       </footer>
+      )}
+    </div>
+  );
+}
+
+function TableBill({
+  order,
+  user,
+  onOrder,
+}: {
+  order: Order;
+  user: User | null;
+  onOrder: (order: Order) => void;
+}) {
+  const { settings } = useSettings();
+  const spend = settings?.coin_spend_rupees || 100;
+  const value = settings?.coin_value_rupees || 1;
+  const subtotal = order.items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
+  const used = order.coins_used || 0;
+  const wallet = (user?.coins ?? 0) + used;
+  const maxCoins = Math.min(wallet, Math.max(0, Math.floor((subtotal - (order.discount || 0)) / value)));
+  const earn = user ? coinsFromBill(Math.max(0, subtotal - coinOff(used, value)), spend) : 0;
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function apply(coins: number) {
+    setBusy(true);
+    setErr("");
+    try {
+      const next = await api.applyCoins(order.id, coins);
+      onOrder(next);
+      updateStoredUser(await api.me());
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "Could not use coins");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="rounded-2xl bg-white p-4">
+      {order.items.map((i) => (
+        <div key={i.id} className="flex justify-between py-1">
+          <span>
+            {i.quantity}× {i.name}
+          </span>
+          <span>{rupee(i.unit_price * i.quantity)}</span>
+        </div>
+      ))}
+      {used > 0 && (
+        <p className="mt-2 flex justify-between text-sm text-[#2f5d3a]">
+          <span>Coins</span>
+          <span>−{rupee(coinOff(used, value))}</span>
+        </p>
+      )}
+      <p className="mt-4 text-right font-display text-2xl">{rupee(Math.max(0, subtotal - coinOff(used, value)))}</p>
+      <p className="text-right text-xs opacity-50">Taxes added at the counter when the bill is printed.</p>
+      {user ? (
+        <div className="mt-4 rounded-xl bg-[#f6efe4] p-3 text-sm">
+          <p>
+            Wallet {wallet} coins. This bill earns about {earn} coin{earn === 1 ? "" : "s"} when paid (₹{spend} = 1 coin = ₹{value}).
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button
+              disabled={busy || !maxCoins}
+              onClick={() => apply(maxCoins)}
+              className="rounded-full bg-[#8b2e1f] px-3 py-1.5 text-xs text-white disabled:opacity-40"
+            >
+              Use {maxCoins} coins
+            </button>
+            {used > 0 && (
+              <button disabled={busy} onClick={() => apply(0)} className="rounded-full border px-3 py-1.5 text-xs">
+                Don’t use coins
+              </button>
+            )}
+          </div>
+          {err && <p className="mt-2 text-[#8b2e1f]">{err}</p>}
+        </div>
+      ) : (
+        <p className="mt-4 rounded-xl bg-[#f6efe4] p-3 text-sm">
+          <Link to="/login" className="text-[#8b2e1f]">
+            Sign in
+          </Link>{" "}
+          to earn 1 coin per ₹{spend} on this bill. Each coin is ₹{value} off next time.
+        </p>
       )}
     </div>
   );

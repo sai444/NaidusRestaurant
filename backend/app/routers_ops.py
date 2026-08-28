@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from . import models, schemas
 from .auth import get_optional_user
-from .coins import award_coins_for_bill, earned_for_bill, refund_order_coins, set_order_coins
+from .coins import award_coins_for_bill, coin_rates, earned_for_bill, refund_order_coins, set_order_coins
 from .database import get_db
 from .games import games
 from .realtime import hub
@@ -100,6 +100,14 @@ async def _broadcast_order(order: models.Order, token: str | None) -> schemas.Or
         await hub.broadcast_all({"type": "order", "order": out.model_dump(mode="json")}, token)
     except Exception:
         pass
+    return out
+
+
+def _bill_out(db: Session, bill: models.Bill) -> schemas.BillOut:
+    out = schemas.BillOut.model_validate(bill)
+    out.order = order_out(bill.order) if bill.order else None
+    out.coins_used = int(bill.order.coins_used or 0) if bill.order else 0
+    out.coins_earned = earned_for_bill(db, bill)
     return out
 
 
@@ -287,7 +295,7 @@ def table_orders(token: str, db: Session = Depends(get_db)):
 
 @router.get("/orders", response_model=list[schemas.OrderOut])
 def all_orders(active: bool = True, kind: str | None = None, db: Session = Depends(get_db)):
-    q = db.query(models.Order).options(joinedload(models.Order.items), joinedload(models.Order.table))
+    q = db.query(models.Order).options(joinedload(models.Order.items), joinedload(models.Order.table), joinedload(models.Order.user))
     if kind:
         q = q.filter(models.Order.order_type == kind)
     if active:
@@ -314,6 +322,11 @@ async def update_order(order_id: int, payload: schemas.OrderStatusUpdate, db: Se
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
     order.status = payload.status
+    if payload.status == "cancelled":
+        refund_order_coins(db, order)
+    if payload.status == "paid" and order.bill and not order.bill.paid_at:
+        order.bill.paid_at = datetime.utcnow()
+        award_coins_for_bill(db, order.bill)
     if payload.status == "paid" and order.table:
         other = (
             db.query(models.Order)
@@ -369,11 +382,14 @@ async def delete_order_item(item_id: int, db: Session = Depends(get_db)):
     token = order.table.qr_token if order.table else None
     order.items.remove(item)
     if not order.items:
+        refund_order_coins(db, order)
         order.status = "cancelled"
         if order.bill:
             db.delete(order.bill)
         _release_table_if_idle(db, order)
     else:
+        if order.coins_used:
+            set_order_coins(db, order, order.coins_used)
         _sync_kitchen_status(order)
         _apply_bill_totals(db, order)
     db.commit()
@@ -395,8 +411,15 @@ async def create_bill(order_id: int, payload: schemas.CreateBill, db: Session = 
         service = 0.0
     else:
         service = round(subtotal * settings.service_percent / 100, 2)
-    discount = payload.discount if payload.discount else order.discount
-    discount = min(discount, subtotal)
+    if payload.coins is not None:
+        if payload.coins > 0 and not order.user_id:
+            raise HTTPException(status_code=400, detail="Link a signed-in guest before using coins")
+        if order.user_id:
+            set_order_coins(db, order, payload.coins)
+    staff_disc = payload.discount if payload.discount else (order.discount or 0)
+    coins = int(order.coins_used or 0)
+    _, coin_value = coin_rates(db)
+    discount = min(staff_disc + coins * coin_value, subtotal)
     total = round(subtotal + tax + service - discount, 2)
 
     if order.bill:
@@ -422,9 +445,7 @@ async def create_bill(order_id: int, payload: schemas.CreateBill, db: Session = 
     db.refresh(bill)
     token = order.table.qr_token if order.table else None
     await hub.broadcast_all({"type": "bill", "order_id": order.id}, token)
-    out = schemas.BillOut.model_validate(bill)
-    out.order = order_out(order)
-    return out
+    return _bill_out(db, bill)
 
 
 @router.post("/bills/{bill_id}/print", response_model=schemas.BillOut)
@@ -435,9 +456,7 @@ def mark_printed(bill_id: int, db: Session = Depends(get_db)):
     bill.printed_at = datetime.utcnow()
     db.commit()
     db.refresh(bill)
-    out = schemas.BillOut.model_validate(bill)
-    out.order = order_out(bill.order)
-    return out
+    return _bill_out(db, bill)
 
 
 @router.post("/bills/{bill_id}/pay", response_model=schemas.BillOut)
@@ -447,8 +466,10 @@ async def pay_bill(bill_id: int, payload: schemas.CreateBill, db: Session = Depe
         raise HTTPException(status_code=404, detail="Bill not found")
     bill.payment_method = payload.payment_method
     bill.order.status = "paid"
-    if not bill.paid_at:
+    first_pay = not bill.paid_at
+    if first_pay:
         bill.paid_at = datetime.utcnow()
+        award_coins_for_bill(db, bill)
     if bill.order.table:
         other = (
             db.query(models.Order)
@@ -465,9 +486,7 @@ async def pay_bill(bill_id: int, payload: schemas.CreateBill, db: Session = Depe
     db.refresh(bill)
     token = bill.order.table.qr_token if bill.order.table else None
     await hub.broadcast_all({"type": "paid", "order_id": bill.order_id}, token)
-    out = schemas.BillOut.model_validate(bill)
-    out.order = order_out(bill.order)
-    return out
+    return _bill_out(db, bill)
 
 
 @router.get("/bills/{order_id}", response_model=schemas.BillOut)
@@ -475,9 +494,7 @@ def get_bill(order_id: int, db: Session = Depends(get_db)):
     order = db.get(models.Order, order_id)
     if not order or not order.bill:
         raise HTTPException(status_code=404, detail="No bill yet")
-    out = schemas.BillOut.model_validate(order.bill)
-    out.order = order_out(order)
-    return out
+    return _bill_out(db, order.bill)
 
 
 def _phone_digits(phone: str) -> str:

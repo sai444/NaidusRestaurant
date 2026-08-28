@@ -5,10 +5,14 @@ venv/
 __pycache__/
 *.pyc
 *.db
+*.db-shm
+*.db-wal
 .DS_Store
 backend/naidus.db
 backend/app/naidus.db
+backend/uploads/
 .env
+*_tmp.py
 certbot/conf/*
 !certbot/conf/.gitkeep
 certbot/www/*

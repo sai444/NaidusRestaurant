@@ -227,7 +227,7 @@ export default function StaffTeam() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl">Team</h1>
+          <h1 className="font-display text-2xl sm:text-3xl">Team</h1>
           <p className="text-sm opacity-60">
             {view === "daily" ? fmtDay(day, "long") : `${fmtDay(weekDays[0])} – ${fmtDay(weekDays[6])}`} · roster, attendance, and coverage. Salary lives on Payroll.
           </p>
@@ -246,7 +246,7 @@ export default function StaffTeam() {
           </div>
           <div className="flex items-center gap-1 rounded-full bg-white px-1 py-1">
             <button
-              className="rounded-full p-1.5 hover:bg-black/5"
+              className="rounded-full p-2.5 hover:bg-black/5"
               onClick={() => setDay(addDays(day, view === "weekly" ? -7 : -1))}
               aria-label="Previous"
             >

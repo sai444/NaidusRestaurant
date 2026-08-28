@@ -8,7 +8,7 @@ export default function Track() {
   return (
     <div className="min-h-screen bg-[#f6efe4]">
       <PublicHeader />
-      <main className="mx-auto max-w-xl px-6 pb-20">
+      <main className="mx-auto max-w-xl px-4 pb-20 sm:px-6">
         <p className="text-xs uppercase tracking-[0.3em] text-[#8b2e1f]">Live status</p>
         <h1 className="font-display mt-2 text-4xl">Track your order</h1>
         {id ? (
