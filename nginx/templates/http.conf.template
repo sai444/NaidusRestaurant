@@ -1,0 +1,7 @@
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name ${DOMAIN} www.${DOMAIN};
+
+    include /etc/nginx/app_locations.conf;
+}
